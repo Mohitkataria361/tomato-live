@@ -1,0 +1,64 @@
+from functools import lru_cache
+
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    app_name: str = "Tomato Live API"
+    app_version: str = "0.1.0"
+    environment: str = "development"
+    debug: bool = False
+    log_level: str = "INFO"
+
+    # Security / JWT
+    jwt_secret: str = "dev-insecure-secret-change-in-production"
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 1440
+
+    # Database & Redis
+    database_url: str = "postgresql+asyncpg://tomato:tomato@localhost:5432/tomato"
+    redis_url: str = "redis://localhost:6379/0"
+
+    # Test / evaluation hooks
+    enable_eval_hooks: bool = False
+
+    # Payments (M6)
+    payment_webhook_secret: str = "whsec_aiopen_r2_test"
+    payment_webhook_tolerance_seconds: int = 300
+
+    # AI Support (M7)
+    gemini_api_key: str | None = None
+    gemini_model: str = "gemini-2.0-flash"
+
+    # CORS
+    cors_origins: str = "*"
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def normalize_database_url(cls, value: str) -> str:
+        if isinstance(value, str):
+            if value.startswith("postgres://"):
+                return "postgresql+asyncpg://" + value[len("postgres://") :]
+            if value.startswith("postgresql://"):
+                return "postgresql+asyncpg://" + value[len("postgresql://") :]
+        return value
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        raw = self.cors_origins.strip()
+        if not raw or raw == "*":
+            return ["*"]
+        return [item.strip() for item in raw.split(",") if item.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
