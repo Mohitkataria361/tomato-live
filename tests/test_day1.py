@@ -12,6 +12,9 @@ async def test_health_and_openapi_docs(client: AsyncClient) -> None:
     body = resp.json()
     assert body["status"] == "ok"
 
+    head_resp = await client.head("/health")
+    assert head_resp.status_code == 200
+
     docs_resp = await client.get("/docs")
     assert docs_resp.status_code == 200
 
