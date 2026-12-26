@@ -1,4 +1,5 @@
 from functools import lru_cache
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -62,12 +63,29 @@ class Settings(BaseSettings):
     @field_validator("database_url", mode="before")
     @classmethod
     def normalize_database_url(cls, value: str) -> str:
-        if isinstance(value, str):
-            if value.startswith("postgres://"):
-                return "postgresql+asyncpg://" + value[len("postgres://") :]
-            if value.startswith("postgresql://"):
-                return "postgresql+asyncpg://" + value[len("postgresql://") :]
-        return value
+        if not isinstance(value, str):
+            return value
+        url = value.strip()
+        if url.startswith("postgres://"):
+            url = "postgresql+asyncpg://" + url[len("postgres://") :]
+        elif url.startswith("postgresql://"):
+            url = "postgresql+asyncpg://" + url[len("postgresql://") :]
+
+        # asyncpg does not accept libpq query params like sslmode or channel_binding (added by Neon).
+        if url.startswith("postgresql+asyncpg://"):
+            parts = urlsplit(url)
+            if parts.query:
+                params = []
+                for k, v in parse_qsl(parts.query, keep_blank_values=True):
+                    key = k.lower()
+                    if key == "channel_binding":
+                        continue
+                    if key == "sslmode":
+                        params.append(("ssl", "require" if v in ("require", "verify-ca", "verify-full") else v))
+                    else:
+                        params.append((k, v))
+                url = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(params), parts.fragment))
+        return url
 
     @property
     def cors_origin_list(self) -> list[str]:
