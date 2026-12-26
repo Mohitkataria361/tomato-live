@@ -38,6 +38,24 @@ class Settings(BaseSettings):
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-2.0-flash"
 
+    # Dispatch & Geo (M3/M4/M5)
+    run_dispatch_worker: bool = True
+    rider_offline_ttl_seconds: int = 60
+    offer_timeout_seconds: int = 30
+    dispatch_initial_radius_km: float = 5.0
+    dispatch_max_radius_km: float = 25.0
+    dispatch_no_rider_retry_seconds: int = 3
+    dispatch_poll_interval_seconds: float = 0.25
+    avg_city_speed_kmh: float = 25.0
+    pickup_buffer_seconds: int = 60
+
+    # Rate Limiting (Bonus - Redis sliding window)
+    rate_limit_enabled: bool = True
+    rate_limit_default_per_minute: int = 300
+    rate_limit_location_per_minute: int = 1200
+    rate_limit_auth_per_minute: int = 60
+    rate_limit_support_per_minute: int = 30
+
     # CORS
     cors_origins: str = "*"
 
